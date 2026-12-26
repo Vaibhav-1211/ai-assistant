@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
-import { SendHorizonal, Square, PlusCircle, Cpu, Hash } from 'lucide-react'
+import { SendHorizonal, Square, PlusCircle, Cpu, Hash, Menu, X } from 'lucide-react'
 import { Toaster } from 'sonner'
 
 import { useChat } from '@/hooks/useChat'
@@ -116,6 +116,10 @@ interface SidebarProps {
   messageCount: number
   loading: boolean
   status: import('@/types').AppStatus
+  backendOnline: boolean | null
+  modelLabel: string
+  mobileOpen: boolean
+  onCloseMobile: () => void
   onNewChat: () => void
   onQuickAction: (template: string) => void
 }
@@ -125,109 +129,171 @@ function Sidebar({
   messageCount,
   loading,
   status,
+  backendOnline,
+  modelLabel,
+  mobileOpen,
+  onCloseMobile,
   onNewChat,
   onQuickAction,
 }: SidebarProps) {
+  const dotClass =
+    backendOnline === true
+      ? 'bg-success'
+      : backendOnline === false
+        ? 'bg-error'
+        : 'bg-warning'
+
   return (
-    <aside
-      className={cn(
-        'glass flex h-full w-[280px] flex-shrink-0 flex-col',
-        'border-r border-border/60'
+    <>
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/60 md:hidden"
+          onClick={onCloseMobile}
+          aria-hidden="true"
+        />
       )}
-    >
-      {/* Brand */}
-      <div className="px-4 pt-5 pb-4">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="ai-avatar flex h-9 w-9 items-center justify-center rounded-xl shadow-accent-glow">
-            <Cpu className="h-5 w-5 text-white" />
+      <aside
+        className={cn(
+          'glass h-full w-[280px] flex-shrink-0 flex-col border-r border-border/60',
+          mobileOpen
+            ? 'fixed inset-y-0 left-0 z-50 flex shadow-2xl md:static md:z-auto md:shadow-none'
+            : 'hidden md:flex'
+        )}
+      >
+        {/* Brand */}
+        <div className="px-4 pt-5 pb-4">
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <div className="flex items-center gap-3">
+              <div className="ai-avatar flex h-9 w-9 items-center justify-center rounded-xl shadow-accent-glow">
+                <Cpu className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <h1 className="text-sm font-bold text-text-primary leading-tight">
+                  Enterprise
+                </h1>
+                <p className="gradient-text text-sm font-semibold leading-tight">
+                  AI Assistant
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Close sidebar"
+              className="md:hidden rounded-lg p-1.5 text-text-muted hover:bg-surface-elevated hover:text-text-primary"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
-          <div>
-            <h1 className="text-sm font-bold text-text-primary leading-tight">
-              Enterprise
-            </h1>
-            <p className="gradient-text text-sm font-semibold leading-tight">
-              AI Assistant
+
+          {/* New Chat button */}
+          <button
+            onClick={() => {
+              onNewChat()
+              onCloseMobile()
+            }}
+            disabled={loading}
+            className="new-chat-btn w-full flex items-center justify-center gap-2 rounded-lg py-2.5 px-4 text-sm font-medium text-white disabled:opacity-50"
+          >
+            <PlusCircle className="h-4 w-4" />
+            New Conversation
+          </button>
+        </div>
+
+        <Separator />
+
+        {/* Session info */}
+        <div className="px-4 py-3">
+          <div className="flex items-center justify-between mb-1">
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-text-muted">
+              Session
+            </p>
+            <StatusBadge status={status} />
+          </div>
+          <div className="flex items-center gap-1.5 mt-2 rounded-lg bg-surface-elevated border border-border px-2.5 py-1.5">
+            <Hash className="h-3 w-3 text-text-muted flex-shrink-0" />
+            <code className="text-[11px] font-mono text-text-secondary truncate">
+              {truncateId(sessionId, 16)}
+            </code>
+          </div>
+          <p className="mt-2 text-[11px] text-text-muted">
+            {messageCount === 0
+              ? 'No messages yet'
+              : `${messageCount} message${messageCount !== 1 ? 's' : ''} in this session`}
+          </p>
+        </div>
+
+        <Separator />
+
+        {/* Quick Actions */}
+        <div className="flex-1 overflow-y-auto px-4 py-4">
+          <ActionPanel
+            onAction={(template) => {
+              onQuickAction(template)
+              onCloseMobile()
+            }}
+          />
+        </div>
+
+        <Separator />
+
+        {/* Footer */}
+        <div className="px-4 py-3">
+          <div className="flex items-center gap-2 rounded-lg bg-surface-elevated border border-border px-3 py-2">
+            <div className={cn('h-1.5 w-1.5 rounded-full flex-shrink-0', dotClass)} />
+            <p className="text-[11px] text-text-muted truncate">
+              {backendOnline === false ? (
+                <span className="text-error font-medium">Backend unreachable</span>
+              ) : (
+                <>
+                  <span className="text-text-secondary font-medium">{modelLabel}</span>
+                  {' · '}Groq
+                </>
+              )}
             </p>
           </div>
         </div>
-
-        {/* New Chat button */}
-        <button
-          onClick={onNewChat}
-          disabled={loading}
-          className="new-chat-btn w-full flex items-center justify-center gap-2 rounded-lg py-2.5 px-4 text-sm font-medium text-white disabled:opacity-50"
-        >
-          <PlusCircle className="h-4 w-4" />
-          New Conversation
-        </button>
-      </div>
-
-      <Separator />
-
-      {/* Session info */}
-      <div className="px-4 py-3">
-        <div className="flex items-center justify-between mb-1">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-text-muted">
-            Session
-          </p>
-          <StatusBadge status={status} />
-        </div>
-        <div className="flex items-center gap-1.5 mt-2 rounded-lg bg-surface-elevated border border-border px-2.5 py-1.5">
-          <Hash className="h-3 w-3 text-text-muted flex-shrink-0" />
-          <code className="text-[11px] font-mono text-text-secondary truncate">
-            {truncateId(sessionId, 16)}
-          </code>
-        </div>
-        <p className="mt-2 text-[11px] text-text-muted">
-          {messageCount === 0
-            ? 'No messages yet'
-            : `${messageCount} message${messageCount !== 1 ? 's' : ''} in this session`}
-        </p>
-      </div>
-
-      <Separator />
-
-      {/* Quick Actions */}
-      <div className="flex-1 overflow-y-auto px-4 py-4">
-        <ActionPanel onAction={onQuickAction} />
-      </div>
-
-      <Separator />
-
-      {/* Footer */}
-      <div className="px-4 py-3">
-        <div className="flex items-center gap-2 rounded-lg bg-surface-elevated border border-border px-3 py-2">
-          <div className="h-1.5 w-1.5 rounded-full bg-success flex-shrink-0" />
-          <p className="text-[11px] text-text-muted truncate">
-            <span className="text-text-secondary font-medium">llama-3.3-70b</span>
-            {' · '}Groq
-          </p>
-        </div>
-      </div>
-    </aside>
+      </aside>
+    </>
   )
 }
 
 // ─── Top Bar ──────────────────────────────────────────────────────────────────
-function TopBar({ sessionId }: { sessionId: string }) {
+function TopBar({
+  sessionId,
+  modelLabel,
+  onOpenMobile,
+}: {
+  sessionId: string
+  modelLabel: string
+  onOpenMobile: () => void
+}) {
   return (
     <header
       className={cn(
-        'flex h-14 items-center justify-between',
-        'border-b border-border/60 px-6',
+        'flex h-14 items-center justify-between gap-2',
+        'border-b border-border/60 px-4 md:px-6',
         'bg-surface/50 backdrop-blur-sm'
       )}
     >
-      <div className="flex items-center gap-3">
-        <h2 className="text-base font-semibold text-text-primary">
+      <div className="flex items-center gap-2 md:gap-3 min-w-0">
+        <button
+          type="button"
+          onClick={onOpenMobile}
+          aria-label="Open menu"
+          className="md:hidden rounded-lg p-1.5 text-text-secondary hover:bg-surface-elevated hover:text-text-primary flex-shrink-0"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
+        <h2 className="text-sm md:text-base font-semibold text-text-primary truncate">
           Enterprise Assistant
         </h2>
-        <span className="text-text-muted">·</span>
-        <span className="rounded-full border border-blue-500/30 bg-blue-500/10 px-2.5 py-0.5 text-[11px] font-medium text-blue-400">
-          llama-3.3-70b
+        <span className="hidden sm:inline text-text-muted">·</span>
+        <span className="hidden sm:inline rounded-full border border-blue-500/30 bg-blue-500/10 px-2.5 py-0.5 text-[11px] font-medium text-blue-400 truncate">
+          {modelLabel}
         </span>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 md:gap-2 flex-shrink-0">
         <Hash className="h-3.5 w-3.5 text-text-muted" />
         <code className="text-[11px] font-mono text-text-muted">
           {truncateId(sessionId, 12)}
@@ -239,9 +305,24 @@ function TopBar({ sessionId }: { sessionId: string }) {
 
 // ─── App ──────────────────────────────────────────────────────────────────────
 export default function App() {
-  const { messages, loading, status, sendMessage, clearChat, sessionId } =
-    useChat()
+  const {
+    messages,
+    loading,
+    status,
+    sendMessage,
+    clearChat,
+    sessionId,
+    backendOnline,
+    modelName,
+  } = useChat()
   const [inputValue, setInputValue] = useState('')
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
+  const modelLabel = modelName
+    ? modelName.replace(/\s*\(Groq\)$/i, '')
+    : backendOnline === false
+      ? 'Offline'
+      : 'Connecting…'
 
   const handleSend = useCallback(
     async (text: string) => {
@@ -271,13 +352,21 @@ export default function App() {
         messageCount={messages.length}
         loading={loading}
         status={status}
+        backendOnline={backendOnline}
+        modelLabel={modelLabel}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
         onNewChat={clearChat}
         onQuickAction={handleQuickAction}
       />
 
       {/* Main area */}
-      <main className="flex flex-1 flex-col overflow-hidden">
-        <TopBar sessionId={sessionId} />
+      <main className="flex flex-1 flex-col overflow-hidden min-w-0">
+        <TopBar
+          sessionId={sessionId}
+          modelLabel={modelLabel}
+          onOpenMobile={() => setMobileMenuOpen(true)}
+        />
 
         {/* Chat messages */}
         <ChatInterface
@@ -295,9 +384,11 @@ export default function App() {
         />
       </main>
 
-      {/* Toast notifications */}
+      {/* Toast notifications — offset below the 56px TopBar so neither header nor input bar is blocked */}
       <Toaster
-        position="bottom-right"
+        position="top-right"
+        offset={{ top: 64 }}
+        mobileOffset={{ top: 64 }}
         theme="dark"
         toastOptions={{
           style: {

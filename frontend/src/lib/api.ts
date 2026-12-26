@@ -4,7 +4,7 @@ import type { AskRequest, AskResponse } from '@/types'
 const api = axios.create({
   baseURL: 'http://localhost:8000',
   headers: { 'Content-Type': 'application/json' },
-  timeout: 90_000, // 90s — Claude can take time on multi-tool calls
+  timeout: 90_000, // 90s — Groq reasoning models can take time on multi-tool calls
 })
 
 // Response interceptor for structured error logging

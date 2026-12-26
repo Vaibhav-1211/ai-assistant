@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import { Sparkles, ChevronDown, ChevronUp, Zap } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { cn, formatTime } from '@/lib/utils'
@@ -221,15 +223,11 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
             'text-sm text-text-primary shadow-card'
           )}
         >
-          <div
-            className="ai-prose whitespace-pre-wrap break-words leading-relaxed"
-            dangerouslySetInnerHTML={{
-              __html: message.content
-                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                .replace(/`([^`]+)`/g, '<code>$1</code>')
-                .replace(/\n/g, '<br />'),
-            }}
-          />
+          <div className="ai-prose break-words leading-relaxed">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              {message.content}
+            </ReactMarkdown>
+          </div>
         </div>
 
         {/* Metadata row */}

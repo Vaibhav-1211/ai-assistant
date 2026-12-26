@@ -22,7 +22,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from groq import Groq
+from groq import AuthenticationError, BadRequestError, Groq, RateLimitError
 
 from memory import add_message, clear_session, get_history, session_count
 from models import AskRequest, AskResponse, HistoryMessage, HistoryResponse
@@ -52,7 +52,7 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="Enterprise AI Assistant API",
-    description="FastAPI backend powered by Groq llama-3.3-70b-versatile",
+    description="FastAPI backend powered by Groq",
     version="1.0.0",
 )
 
@@ -71,6 +71,9 @@ app.add_middleware(
 _api_key = os.getenv("GROQ_API_KEY")
 if not _api_key:
     raise RuntimeError("GROQ_API_KEY not set. Copy .env.example → .env and fill it in.")
+
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+GROQ_INTENT_MODEL = os.getenv("GROQ_INTENT_MODEL", GROQ_MODEL)
 
 client = Groq(api_key=_api_key)
 
@@ -156,7 +159,7 @@ async def global_exception_handler(request: Request, exc: Exception):
     logger.error(f"Unhandled exception on {request.url.path}: {exc}", exc_info=True)
     return JSONResponse(
         status_code=500,
-        content={"error": "Something went wrong", "detail": str(exc)},
+        content={"error": "Something went wrong", "detail": "An internal server error occurred."},
     )
 
 
@@ -196,7 +199,7 @@ def health():
         "status": "ok",
         "timestamp": datetime.utcnow().isoformat() + "Z",
         "active_sessions": session_count(),
-        "model": "llama-3.3-70b-versatile (Groq)",
+        "model": f"{GROQ_MODEL} (Groq)",
     }
 
 
@@ -227,9 +230,9 @@ async def ask(request: AskRequest):
         f"preview={question[:60]!r}"
     )
 
-    # 1. Persist user message
-    add_message(session_id, "user", question)
-    history = get_history(session_id)
+    # 1. Read prior history (persist user + assistant only after completion succeeds)
+    prior_history = get_history(session_id)
+    history = prior_history + [{"role": "user", "content": question}]
 
     # ── 2. Intent classification (lightweight Groq call) ────────────────────
     tools_to_run: list[dict] = []
@@ -239,15 +242,15 @@ async def ask(request: AskRequest):
         )
 
         intent_completion = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model=GROQ_INTENT_MODEL,
             messages=[
                 {"role": "system", "content": INTENT_SYSTEM},
                 {"role": "user", "content": f"Conversation:\n{history_text}\n\nReturn JSON now:"}
             ],
             temperature=0,
-            max_tokens=500,
+            max_tokens=1024,
         )
-        raw = intent_completion.choices[0].message.content.strip()
+        raw = (intent_completion.choices[0].message.content or "").strip()
 
         # Strip any accidental markdown backticks the model might add
         raw = raw.replace("```json", "").replace("```", "").strip()
@@ -256,7 +259,7 @@ async def ask(request: AskRequest):
         tools_to_run = intent_data.get("tools", [])
         logger.info(f"Intent detected: {[t['tool'] for t in tools_to_run]}")
     except (json.JSONDecodeError, KeyError, Exception) as e:
-        logger.warning(f"Intent classification failed ({e}); proceeding without tools")
+        logger.warning(f"Intent classification failed ({type(e).__name__}); proceeding without tools")
 
     # ── 3. Execute tools ─────────────────────────────────────────────────────
     tool_results: list[dict] = []
@@ -275,8 +278,6 @@ async def ask(request: AskRequest):
             tool_results.append({"tool": tool_name, "error": str(e)})
 
     # ── 4. Build enriched message for the final Groq call ───────────────────
-    messages_for_final = list(history)  # includes the current user message
-
     user_message_to_send = question
     if tool_results:
         # Append tool context directly into the user turn we're about to send
@@ -289,9 +290,6 @@ async def ask(request: AskRequest):
         )
         user_message_to_send = question + tool_context_block
 
-    # Everything before the current user message
-    prior_history = messages_for_final[:-1]
-
     # ── 5. Final answer from Groq ────────────────────────────────────────────
     try:
         # Build OpenAI-compatible messages array (system + history + user)
@@ -302,22 +300,40 @@ async def ask(request: AskRequest):
         messages_for_groq.append({"role": "user", "content": user_message_to_send})
 
         final_completion = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model=GROQ_MODEL,
             messages=messages_for_groq,
             temperature=0.7,
-            max_tokens=1000,
+            max_tokens=2048,
         )
-        answer = final_completion.choices[0].message.content
-        tokens_used = final_completion.usage.total_tokens
-    except Exception as e:
-        if "rate_limit" in str(e).lower() or "429" in str(e):
-            raise HTTPException(status_code=429, detail="Rate limit reached. Please wait and retry.")
-        elif "401" in str(e) or "auth" in str(e).lower():
-            raise HTTPException(status_code=401, detail="Invalid GROQ_API_KEY. Check your .env file.")
+        answer = final_completion.choices[0].message.content or ""
+        tokens_used = final_completion.usage.total_tokens if final_completion.usage else None
+    except RateLimitError as e:
+        resp = getattr(e, "response", None)
+        headers = getattr(resp, "headers", {}) or {}
+        retry_after = headers.get("retry-after")
+        remaining_req = headers.get("x-ratelimit-remaining-requests")
+        logger.warning(
+            f"Groq rate limit hit: remaining_requests={remaining_req}, retry_after={retry_after}"
+        )
+        if remaining_req == "0":
+            detail = "Daily AI request limit reached. Please wait and retry later."
+        elif retry_after:
+            detail = f"Rate limit reached. Please retry in about {retry_after} seconds."
         else:
-            raise HTTPException(status_code=500, detail=f"LLM error: {str(e)}")
+            detail = "Rate limit reached. Please wait and retry."
+        raise HTTPException(status_code=429, detail=detail)
+    except AuthenticationError:
+        logger.error("Groq authentication failed — check GROQ_API_KEY")
+        raise HTTPException(status_code=401, detail="Invalid GROQ_API_KEY. Check your backend/.env file.")
+    except BadRequestError as e:
+        logger.warning(f"Groq rejected request (400): {e}")
+        raise HTTPException(status_code=502, detail="The AI model rejected the request. Please try again.")
+    except Exception as e:
+        logger.error(f"Unexpected LLM error: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="An unexpected AI service error occurred. Please try again later.")
 
-    # ── 6. Persist assistant response ────────────────────────────────────────
+    # ── 6. Persist user + assistant turn atomically on success ───────────────
+    add_message(session_id, "user", question)
     add_message(session_id, "assistant", answer)
     logger.info(
         f"[DONE] session={session_id[:8]}… | tokens={tokens_used} | "

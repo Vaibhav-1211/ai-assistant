@@ -55,8 +55,8 @@ test.describe('Chat Interface — Basic', () => {
   });
 
   test('Model badge shows in top bar', async ({ page }) => {
-    /** The top bar contains a badge showing the model name (llama-3.3-70b or gemini). */
-    const badge = page.locator('header span').filter({ hasText: /llama|gemini/i });
+    /** The top bar contains a badge showing the active model name from /health. */
+    const badge = page.locator('header span').filter({ hasText: /gpt-oss|openai/i });
     await expect(badge).toBeVisible();
   });
 
