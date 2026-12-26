@@ -1,193 +1,129 @@
-# 🤖 Enterprise AI Assistant
+# Enterprise AI Assistant
 
-A full-stack AI-powered business assistant built with **FastAPI + Groq (`openai/gpt-oss-120b`) + React 19 / TypeScript (Vite)**.
+Full-stack AI business assistant for **Cedarline Systems** (fictional demo company), built with **FastAPI**, **Groq** (`openai/gpt-oss-120b`), and **React 19 + TypeScript (Vite)**.
 
----
-
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────────┐
-│                      FRONTEND (Vite/SWC)                │
-│  React 19 · TypeScript · Tailwind CSS v4 · shadcn/ui    │
-│                                                         │
-│  ┌─────────────┐  ┌───────────────┐  ┌──────────────┐  │
-│  │ ActionPanel │  │ ChatInterface │  │MessageBubble │  │
-│  │  (sidebar / │  │  (messages,   │  │ (markdown +  │  │
-│  │   drawer)   │  │  empty state) │  │ action card) │  │
-│  └─────────────┘  └───────────────┘  └──────────────┘  │
-│           │                │                            │
-│           └────── useChat hook ────────────────────────►│
-└───────────────────────────────────────────────────────┬─┘
-                            │ HTTP POST /ask             │
-                            ▼                            │
-┌─────────────────────────────────────────────────────┐  │
-│                   BACKEND (FastAPI)                  │  │
-│                                                     │  │
-│  ┌─────────────┐  ┌────────────────────────────┐   │  │
-│  │  POST /ask  │  │      Memory (in-memory)     │   │  │
-│  │             │  │  session_id → [messages]    │   │  │
-│  │  1. Load    │  │  (sliding window: 20 msgs)  │   │  │
-│  │     history │  └────────────────────────────┘   │  │
-│  │  2. Intent  │                                    │  │
-│  │     classify│  ┌────────────────────────────┐   │  │
-│  │     (Groq)  │  │    Tools (mock business)    │   │  │
-│  │  3. Execute │  │  create_ticket()            │   │  │
-│  │     tools   │  │  get_employee_info()        │   │  │
-│  │  4. Final   │  │  generate_report()          │   │  │
-│  │     answer  │  │  query_knowledge_base()     │   │  │
-│  │     (Groq)  │  └────────────────────────────┘   │  │
-│  └─────────────┘                                    │  │
-│                         ▲  ▼                        │  │
-│               ┌──────────────────────┐              │  │
-│               │       Groq SDK       │              │  │
-│               │  openai/gpt-oss-120b │              │  │
-│               └──────────────────────┘              │  │
-└─────────────────────────────────────────────────────┘  │
-```
+Ask questions in natural language to look up employees, open support tickets, generate KPI reports, or query company policies — with multi-turn session memory and safe Markdown rendering.
 
 ---
 
-## Setup
+## Screenshots
+
+| Desktop (Light) | Desktop (Dark) |
+|---|---|
+| ![Desktop light chat](docs/images/desktop-light-chat.png) | ![Desktop dark chat](docs/images/desktop-dark-chat.png) |
+
+| Empty State (Dark) | Mobile 375px (Light) |
+|---|---|
+| ![Desktop dark empty state](docs/images/desktop-dark-empty.png) | ![Mobile light chat](docs/images/mobile-light-chat.png) |
+
+---
+
+## Features
+
+- **Two-stage tool orchestration:** A strict JSON intent-classification Groq call detects one or more tools and parameters, runs them sequentially, and passes the results into a second Groq call to synthesize the final answer.
+- **Four mock business tools:** `get_employee_info`, `create_ticket`, `generate_report`, and `query_knowledge_base`.
+- **Per-session conversation memory:** In-memory sliding window of 20 messages per `session_id`, committed atomically only after a completion succeeds. Unknown session reads do not allocate phantom entries.
+- **Safe Markdown & action cards:** Assistant replies render with `react-markdown` and `remark-gfm` (no raw HTML), supporting tables, code blocks, and links. Tool payloads appear inside a collapsible **Actions Taken** JSON card.
+- **Responsive light/dark UI:** Follows `prefers-color-scheme` with CSS custom properties, a mobile slide-over sidebar drawer, quick-action templates, example chips, live `/health` status indicator (with `AbortController` cleanup), and non-overlapping toast notifications.
+- **Clean error handling:** Pydantic rejects empty, whitespace-only, and oversized (>2000 character) questions with `422`. Upstream `401`, `429` (daily vs. per-minute), `400` (`502`), and `500` errors return safe messages without leaking internal details.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies (installed versions) |
+|---|---|
+| **Backend** | Python 3.12, FastAPI `0.168.5`, Uvicorn `0.58.0`, Groq SDK `1.7.0`, Pydantic `2.14.4`, `python-dotenv` `1.2.5` |
+| **AI Model** | Groq Chat Completions — default `openai/gpt-oss-120b` (configurable via `GROQ_MODEL` / `GROQ_INTENT_MODEL`) |
+| **Frontend** | React `19.2.7`, React DOM `19.2.7`, TypeScript `6.0.3`, Vite `8.4.6`, Tailwind CSS `4.3.5` |
+| **UI & Utilities** | Radix UI (`scroll-area`, `separator`), `lucide-react` `1.21.0`, `sonner` `2.0.7`, `react-markdown` `10.1.0`, `remark-gfm` `4.0.1`, Axios `1.23.0` |
+| **Testing** | `pytest`, `pytest-asyncio`, `httpx` (backend), Playwright (frontend E2E) |
+
+---
+
+## Quick Start
+
+Requires Python 3.12+, Node.js, npm, and a free Groq API key from <https://console.groq.com/keys>.
 
 ### 1. Backend
 
 ```bash
 cd backend
-
-# Create and activate virtual environment
 python3 -m venv .venv
-source .venv/bin/activate
-
-# Copy and fill in your API key
-cp .env.example .env
-# Edit .env → set GROQ_API_KEY=gsk_...
-
-# Install dependencies
+source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-
-# Start the API server
+cp .env.example .env             # Windows PowerShell: Copy-Item .env.example .env
+# Edit backend/.env and set GROQ_API_KEY
 uvicorn main:app --reload --port 8000
-# Runs at http://localhost:8000
 ```
 
 ### 2. Frontend
 
+In a second terminal:
+
 ```bash
 cd frontend
-
-# Install dependencies
 npm install
-
-# Start the dev server
 npm run dev
-# Runs at http://localhost:5173
 ```
 
----
+Open `http://localhost:5173`. Backend API runs at `http://localhost:8000` (health check at `http://localhost:8000/health`).
 
-## Getting Your Groq API Key
-
-1. Go to <https://console.groq.com/keys>
-2. Sign in to your Groq account
-3. Click **"Create API Key"**
-4. Copy the key — it starts with `gsk_...`
-5. Paste it in `backend/.env` as `GROQ_API_KEY=gsk_...`
+For Windows/Linux-specific notes and alternate ways to start from the repo root, see [docs/SETUP.md](docs/SETUP.md).
 
 ---
 
 ## Environment Variables
 
-| Variable | Description | Default | Required |
+Defined in `backend/.env` (copied from [backend/.env.example](backend/.env.example)):
+
+| Variable | Required | Default | Description |
 |---|---|---|---|
-| `GROQ_API_KEY` | Your Groq API key from console.groq.com | — | Yes |
-| `GROQ_MODEL` | Groq model for responses | `openai/gpt-oss-120b` | No |
-| `GROQ_INTENT_MODEL` | Optional lighter Groq model for Stage 1 intent classification | Same as `GROQ_MODEL` | No |
+| `GROQ_API_KEY` | Yes | — | Your Groq API key from <https://console.groq.com/keys> |
+| `GROQ_MODEL` | No | `openai/gpt-oss-120b` | Model used for Stage 2 answer generation (and Stage 1 unless overridden) |
+| `GROQ_INTENT_MODEL` | No | Same as `GROQ_MODEL` | Optional lighter model for Stage 1 JSON intent classification |
+
+Never commit `backend/.env`. The root `.gitignore` ignores `.env` and `.env.*` while keeping `.env.example` tracked.
 
 ---
 
-## API Endpoints
+## Running Tests & Builds
 
-| Method | Path | Description |
-|---|---|---|
-| `GET` | `/health` | Health check, active session count, and active model |
-| `POST` | `/ask` | Send a message; returns AI answer + tool results |
-| `GET` | `/session/{id}/history` | Retrieve full conversation history |
-| `DELETE` | `/session/{id}` | Clear session memory |
+```bash
+# Backend unit tests (offline, no server or API key needed)
+backend/.venv/bin/pytest -c tests/pytest.ini tests/backend/test_tools.py -v
 
-### POST /ask
+# All backend tests (requires backend running + Groq quota for LLM tests)
+backend/.venv/bin/pytest -c tests/pytest.ini tests/backend -v
 
-**Request:**
-```json
-{
-  "question": "Look up Sarah Chen and create a critical ticket for her team's outage",
-  "session_id": "optional-uuid-string"
-}
+# Frontend type check and production build
+frontend/node_modules/.bin/tsc -p frontend/tsconfig.json --noEmit
+npm --prefix frontend run build
+
+# Frontend Playwright E2E tests (requires both servers running)
+npx --prefix tests/frontend playwright test --config=tests/frontend/playwright.config.ts
 ```
 
-**Response:**
-```json
-{
-  "answer": "I found Sarah Chen in Engineering...",
-  "session_id": "uuid",
-  "action_taken": "get_employee_info, create_ticket",
-  "action_result": {
-    "get_employee_info": { "name": "Sarah Chen", "department": "Engineering", ... },
-    "create_ticket": { "ticket_id": "TKT-7342", "priority": "critical", ... }
-  },
-  "tokens_used": 847
-}
-```
+See [docs/TESTING.md](docs/TESTING.md) for what runs offline vs. what consumes Groq free-tier quota.
 
 ---
 
-## Test Inputs & Expected Behavior
+## Honest Limitations
 
-### Test 1 — Multi-tool (Normal)
-
-**Input:** `"Can you look up Sarah Chen and create a high priority ticket for her team's server downtime issue?"`
-
-**Expected flow:**
-1. Intent classifier detects two tools: `get_employee_info` + `create_ticket`
-2. Employee lookup returns Sarah's full profile (Engineering department)
-3. Ticket created with Engineering department, high priority
-4. Groq synthesizes both results into a structured Markdown response
-5. UI shows collapsible "Actions Taken" card with both results
-
-### Test 2 — Ambiguous (Challenging)
-
-**Input:** `"I need a report"`
-
-**Expected flow:**
-1. Intent classifier detects `generate_report` but type is unspecified
-2. Defaults to `"sales"` report (as stated in `INTENT_SYSTEM` prompt rules)
-3. Assistant states the assumption and returns full sales KPIs
-4. User can follow up: `"Now show me the engineering one"` — memory preserves context
+- **Fictional demo data:** All employees, managers, reports, KPIs, and policies belong to the fictional company **Cedarline Systems** and use `@example.com` addresses only.
+- **Mock business tools:** `create_ticket`, `get_employee_info`, `generate_report`, and `query_knowledge_base` operate on in-memory Python dicts and never call external ticketing, HR, or BI systems.
+- **Ephemeral memory:** Session history is stored in a Python dictionary inside the backend process; restarting the server clears all conversations.
+- **No authentication or authorization:** All endpoints are open with no login, user accounts, or API-key protection between frontend and backend.
+- **No streaming:** Responses return as a single HTTP JSON payload after both Groq calls finish.
+- **Not deployed:** This project is configured for local development only. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for what hosting it would require.
 
 ---
 
-## Engineering Improvements
+## Documentation
 
-### 1. Conversation Memory (Per-Session Sliding Window)
-Every successful turn persists the user and assistant messages in `memory.py`. A sliding window of 20 messages prevents token bloat while preserving context. Unknown session reads do not create phantom session entries.
-
-### 2. Two-Stage Tool Calling
-Rather than keyword-matching user input, the backend makes a lightweight Groq call using a strict JSON schema to classify intent, then executes detected tools sequentially and synthesizes the final response in a second Groq call.
-
-### 3. Mock Business Tools
-Four tool functions simulate an enterprise integration layer (`create_ticket`, `get_employee_info`, `generate_report`, `query_knowledge_base`). Swap the function bodies to connect real APIs (Jira, Okta, Salesforce, Confluence).
-
-### 4. Safe Markdown Rendering
-Assistant responses render via `react-markdown` + `remark-gfm` with no raw HTML, supporting tables, code blocks, and links safely without XSS exposure.
-
----
-
-## Tradeoffs
-
-| Decision | Choice | Alternative | Reasoning |
-|---|---|---|---|
-| **Session storage** | In-memory dict | PostgreSQL / Redis | Fast to build; sufficient for demo. Production: use Redis with TTL |
-| **Tool calling** | Two-stage Groq prompt calls | Native function calling API | Explicit control over multi-tool ordering; native tool calling is cleaner at scale |
-| **Streaming** | Standard HTTP response | SSE / WebSocket | Simpler architecture; streaming can be added via `StreamingResponse` |
-| **Auth** | None | JWT / API keys | Out of scope for demo; add via FastAPI dependency injection |
-| **Frontend state** | React hooks (`useChat`) | React Query / Zustand | Simple scope; no extra state library needed |
+- [Architecture](docs/ARCHITECTURE.md) — folder structure, Mermaid request flow, two-stage intent classification, tools, memory, and design tradeoffs
+- [API Reference](docs/API.md) — every endpoint with request, response, validation, and error examples
+- [Setup Guide](docs/SETUP.md) — fresh-clone setup on macOS, Linux, and Windows
+- [Testing Guide](docs/TESTING.md) — backend and Playwright suites, mocked vs. live quota usage
+- [Troubleshooting](docs/TROUBLESHOOTING.md) — `401`, daily/per-minute `429`, port conflicts, working directory, and preview CORS
+- [Deployment Notes](docs/DEPLOYMENT.md) — requirements and considerations for hosting (not currently deployed)
