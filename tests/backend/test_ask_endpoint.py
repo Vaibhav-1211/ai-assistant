@@ -15,13 +15,13 @@ Requires: backend running on http://localhost:8000 with a valid LLM API key.
 
 def test_ask_returns_200(client, unique_session):
     """POST /ask with a valid question returns HTTP 200."""
-    r = client.post("/ask", json={"question": "Who is Priya Sharma?", "session_id": unique_session})
+    r = client.post("/ask", json={"question": "Who is Amina Diallo?", "session_id": unique_session})
     assert r.status_code == 200
 
 
 def test_ask_response_has_answer_field(client, unique_session):
     """Response body contains a non-empty 'answer' string."""
-    r = client.post("/ask", json={"question": "Who is Priya Sharma?", "session_id": unique_session})
+    r = client.post("/ask", json={"question": "Who is Amina Diallo?", "session_id": unique_session})
     data = r.json()
     assert "answer" in data
     assert isinstance(data["answer"], str)
@@ -36,7 +36,7 @@ def test_ask_response_has_session_id(client, unique_session):
 
 def test_ask_response_has_tokens_used(client, unique_session):
     """Response contains 'tokens_used' as an integer greater than 0."""
-    r = client.post("/ask", json={"question": "Who is Priya Sharma?", "session_id": unique_session})
+    r = client.post("/ask", json={"question": "Who is Amina Diallo?", "session_id": unique_session})
     data = r.json()
     assert "tokens_used" in data
     assert isinstance(data["tokens_used"], int)
@@ -56,8 +56,8 @@ def test_ask_auto_generates_session_id(client):
 # ── Tool calling — Employee lookup ────────────────────────────────────────────
 
 def test_employee_lookup_fires_tool(client, unique_session):
-    """Asking 'Who is Sarah Chen?' triggers the get_employee_info tool."""
-    r = client.post("/ask", json={"question": "Who is Sarah Chen?", "session_id": unique_session})
+    """Asking 'Who is Maya Rodriguez?' triggers the get_employee_info tool."""
+    r = client.post("/ask", json={"question": "Who is Maya Rodriguez?", "session_id": unique_session})
     assert r.status_code == 200
     data = r.json()
     assert data.get("action_taken") is not None
@@ -66,7 +66,7 @@ def test_employee_lookup_fires_tool(client, unique_session):
 
 def test_employee_lookup_returns_correct_data(client, unique_session):
     """Employee lookup result contains expected fields: name, department, email."""
-    r = client.post("/ask", json={"question": "Who is Sarah Chen?", "session_id": unique_session})
+    r = client.post("/ask", json={"question": "Who is Maya Rodriguez?", "session_id": unique_session})
     result = r.json().get("action_result", {})
     assert result is not None
     assert "name" in result
@@ -74,9 +74,9 @@ def test_employee_lookup_returns_correct_data(client, unique_session):
     assert "email" in result
 
 
-def test_employee_lookup_sarah_chen_is_engineering(client, unique_session):
-    """Sarah Chen's record shows department == 'Engineering'."""
-    r = client.post("/ask", json={"question": "Who is Sarah Chen?", "session_id": unique_session})
+def test_employee_lookup_maya_rodriguez_is_engineering(client, unique_session):
+    """Maya Rodriguez's record shows department == 'Engineering'."""
+    r = client.post("/ask", json={"question": "Who is Maya Rodriguez?", "session_id": unique_session})
     result = r.json().get("action_result", {})
     assert result.get("department") == "Engineering"
 

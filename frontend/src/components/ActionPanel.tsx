@@ -20,28 +20,28 @@ const QUICK_ACTIONS: QuickAction[] = [
     icon: Ticket,
     label: 'Create Ticket',
     sublabel: 'Open a new issue',
-    template: 'Create a high priority IT ticket for VPN connectivity issue affecting the Engineering team',
+    template: 'Create a high priority IT ticket for build server slowdown affecting the Engineering team',
   },
   {
     id: 'employee',
     icon: Users,
     label: 'Employee Lookup',
     sublabel: 'Find team member',
-    template: 'Look up Priya Sharma',
+    template: 'Look up Amina Diallo',
   },
   {
     id: 'report',
     icon: BarChart3,
     label: 'Generate Report',
     sublabel: 'Business analytics',
-    template: 'Generate an engineering metrics report for the last 30 days',
+    template: 'Generate a support metrics report for the last 30 days',
   },
   {
     id: 'policy',
     icon: BookOpen,
     label: 'Search Policies',
     sublabel: 'HR & company docs',
-    template: "What is the company's remote work policy?",
+    template: "What is Cedarline Systems' remote work policy?",
   },
 ]
 

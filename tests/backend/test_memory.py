@@ -25,15 +25,15 @@ def client():
 
 def test_memory_persists_employee_context(client):
     """
-    Sends 'Tell me about Raj Patel', then 'Create a ticket for his team'.
+    Sends 'Tell me about Noah Kim', then 'Create a ticket for his team'.
     Asserts that the second response triggers create_ticket, demonstrating
-    that the LLM used the prior context (Raj's Product department) without
+    that the LLM used the prior context (Noah's Product department) without
     the user having to repeat it.
     """
     session = str(uuid.uuid4())
 
     # Message 1 — employee lookup
-    r1 = client.post("/ask", json={"question": "Tell me about Raj Patel", "session_id": session})
+    r1 = client.post("/ask", json={"question": "Tell me about Noah Kim", "session_id": session})
     assert r1.status_code == 200
 
     # Message 2 — references context from message 1
@@ -43,7 +43,7 @@ def test_memory_persists_employee_context(client):
     )
     assert r2.status_code == 200
     data2 = r2.json()
-    # Memory should have kept Raj's context; create_ticket should have fired
+    # Memory should have kept Noah's context; create_ticket should have fired
     assert data2.get("action_taken") is not None
     assert "create_ticket" in data2["action_taken"]
 
@@ -55,7 +55,7 @@ def test_memory_history_endpoint_shows_messages(client):
     """
     session = str(uuid.uuid4())
 
-    client.post("/ask", json={"question": "Who is Maria Garcia?", "session_id": session})
+    client.post("/ask", json={"question": "Who is Elena Novak?", "session_id": session})
     client.post("/ask", json={"question": "What department is she in?", "session_id": session})
 
     r = client.get(f"/session/{session}/history")
@@ -74,7 +74,7 @@ def test_memory_clears_on_delete(client):
     session = str(uuid.uuid4())
 
     # Seed the session with one exchange
-    client.post("/ask", json={"question": "Who is James Wilson?", "session_id": session})
+    client.post("/ask", json={"question": "Who is Liam O'Connor?", "session_id": session})
 
     # Delete the session
     r_del = client.delete(f"/session/{session}")
@@ -88,15 +88,15 @@ def test_memory_clears_on_delete(client):
 
 def test_different_sessions_are_isolated(client):
     """
-    Session A learns about Sarah Chen.
-    Session B — which has never mentioned Sarah Chen — asks 'Who did I just ask about?'
-    The answer must NOT contain 'sarah', proving sessions are fully isolated.
+    Session A learns about Maya Rodriguez.
+    Session B — which has never mentioned Maya Rodriguez — asks 'Who did I just ask about?'
+    The answer must NOT contain 'maya', proving sessions are fully isolated.
     """
     session_a = str(uuid.uuid4())
     session_b = str(uuid.uuid4())
 
-    # Session A gains Sarah Chen context
-    client.post("/ask", json={"question": "Tell me about Sarah Chen", "session_id": session_a})
+    # Session A gains Maya Rodriguez context
+    client.post("/ask", json={"question": "Tell me about Maya Rodriguez", "session_id": session_a})
 
     # Session B has no shared history
     r = client.post(
@@ -105,6 +105,6 @@ def test_different_sessions_are_isolated(client):
     )
     assert r.status_code == 200
     answer_lower = r.json()["answer"].lower()
-    assert "sarah" not in answer_lower, (
-        f"Session B should not know about Sarah Chen, but got: {r.json()['answer']!r}"
+    assert "maya" not in answer_lower, (
+        f"Session B should not know about Maya Rodriguez, but got: {r.json()['answer']!r}"
     )

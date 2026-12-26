@@ -7,13 +7,13 @@ import { cn } from '@/lib/utils'
 
 // ─── Example chips shown on empty state ──────────────────────────────────────
 const EXAMPLE_CHIPS = [
-  { id: 'e1', text: 'Who is Priya Sharma?' },
+  { id: 'e1', text: 'Who is Amina Diallo?' },
   {
     id: 'e2',
-    text: 'Create a high priority IT ticket for VPN issue',
+    text: 'Create a high priority IT ticket for SSO login issue',
   },
-  { id: 'e3', text: 'Generate a sales report for Q2' },
-  { id: 'e4', text: "What's the leave policy?" },
+  { id: 'e3', text: 'Generate a sales report for Q3' },
+  { id: 'e4', text: "What's the remote work policy?" },
 ]
 
 // ─── Empty State ──────────────────────────────────────────────────────────────
