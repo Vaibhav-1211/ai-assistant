@@ -11,7 +11,7 @@ import { test, expect } from '@playwright/test';
  *   - Sidebar quick action buttons prefill the textarea
  *   - Action card is collapsible (expand/collapse JSON)
  *
- * Note: Each test waits up to 20 s for the LLM response since Groq/Gemini
+ * Note: Each test waits up to 20 s for the LLM response since Groq
  * can take 3–8 s. The waitForTimeout calls are intentionally generous.
  */
 
