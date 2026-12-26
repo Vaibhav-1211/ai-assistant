@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import Optional, Any
 from uuid import uuid4
 
@@ -6,6 +6,14 @@ from uuid import uuid4
 class AskRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=2000, description="User question")
     session_id: Optional[str] = Field(default_factory=lambda: str(uuid4()))
+
+    @field_validator("question")
+    @classmethod
+    def strip_and_require_non_empty(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Question must not be empty or whitespace")
+        return v
 
 
 class AskResponse(BaseModel):

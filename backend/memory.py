@@ -13,8 +13,8 @@ MAX_MESSAGES = 20  # sliding window per session
 
 
 def get_history(session_id: str) -> List[dict]:
-    """Return a copy of the conversation history for the given session."""
-    return list(_store[session_id])
+    """Return a copy of the conversation history without creating phantom sessions."""
+    return list(_store.get(session_id, []))
 
 
 def add_message(session_id: str, role: str, content: str) -> None:
@@ -26,8 +26,8 @@ def add_message(session_id: str, role: str, content: str) -> None:
 
 
 def clear_session(session_id: str) -> None:
-    """Delete all messages for a session."""
-    _store[session_id] = []
+    """Delete all messages and remove the session entry."""
+    _store.pop(session_id, None)
 
 
 def session_count() -> int:

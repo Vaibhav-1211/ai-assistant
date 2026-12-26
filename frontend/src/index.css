@@ -225,6 +225,45 @@ body {
   font-family: var(--font-mono);
   font-size: 0.87em;
 }
+.ai-prose pre {
+  background: #0A0A0F;
+  border: 1px solid #2A2A3A;
+  border-radius: 8px;
+  padding: 0.75rem;
+  overflow-x: auto;
+  margin: 0.5rem 0;
+}
+.ai-prose pre code {
+  background: transparent;
+  padding: 0;
+}
+.ai-prose h1, .ai-prose h2, .ai-prose h3 {
+  font-weight: 600;
+  color: #F1F5F9;
+  margin: 0.65rem 0 0.35rem;
+}
+.ai-prose a {
+  color: #818CF8;
+  text-decoration: underline;
+}
+.ai-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.5rem 0;
+  font-size: 0.85em;
+  display: block;
+  overflow-x: auto;
+}
+.ai-prose th, .ai-prose td {
+  border: 1px solid #2A2A3A;
+  padding: 0.4rem 0.65rem;
+  text-align: left;
+}
+.ai-prose th {
+  background: rgba(99,102,241,0.1);
+  color: #E2E8F0;
+  font-weight: 600;
+}
 
 /* Collapsible action result */
 .collapsible-enter {

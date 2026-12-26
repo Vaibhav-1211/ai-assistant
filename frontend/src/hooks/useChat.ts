@@ -1,7 +1,7 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { v4 as uuidv4 } from 'uuid'
 import { toast } from 'sonner'
-import { askQuestion, clearSession } from '@/lib/api'
+import { askQuestion, checkHealth, clearSession } from '@/lib/api'
 import type { Message, AppStatus } from '@/types'
 
 const ACTION_LABELS: Record<string, string> = {
@@ -15,7 +15,30 @@ export function useChat() {
   const [messages, setMessages] = useState<Message[]>([])
   const [loading, setLoading] = useState(false)
   const [status, setStatus] = useState<AppStatus>('ready')
-  const [sessionId] = useState<string>(() => uuidv4())
+  const [sessionId, setSessionId] = useState<string>(() => uuidv4())
+  const [backendOnline, setBackendOnline] = useState<boolean | null>(null)
+  const [modelName, setModelName] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    const pollHealth = async () => {
+      try {
+        const data = await checkHealth()
+        if (!active) return
+        setBackendOnline(true)
+        if (typeof data?.model === 'string') setModelName(data.model)
+      } catch {
+        if (!active) return
+        setBackendOnline(false)
+      }
+    }
+    pollHealth()
+    const id = window.setInterval(pollHealth, 30_000)
+    return () => {
+      active = false
+      window.clearInterval(id)
+    }
+  }, [])
 
   const sendMessage = useCallback(
     async (content: string) => {
@@ -49,6 +72,7 @@ export function useChat() {
         }
 
         setMessages((prev) => [...prev, aiMsg])
+        setBackendOnline(true)
         setStatus('ready')
 
         // Toast notification for successful tool actions
@@ -63,20 +87,30 @@ export function useChat() {
           }
         }
       } catch (err) {
+        const rawMessage =
+          err instanceof Error
+            ? err.message
+            : 'Failed to get a response. Please check your connection and try again.'
+        const isNetworkError =
+          rawMessage === 'Network Error' ||
+          rawMessage.toLowerCase().includes('timeout') ||
+          rawMessage.toLowerCase().includes('failed to fetch')
+
+        if (isNetworkError) setBackendOnline(false)
+
         const errorMsg: Message = {
           id: uuidv4(),
           role: 'error',
-          content:
-            err instanceof Error
-              ? err.message
-              : 'Failed to get a response. Please check your connection and try again.',
+          content: rawMessage,
           timestamp: new Date(),
         }
         setMessages((prev) => [...prev, errorMsg])
         setStatus('error')
 
         toast.error('Request failed', {
-          description: 'Could not reach the backend. Is it running?',
+          description: isNetworkError
+            ? 'Could not reach the backend. Is it running?'
+            : rawMessage,
           duration: 5000,
         })
       } finally {
@@ -92,12 +126,22 @@ export function useChat() {
     try {
       await clearSession(sessionId)
     } catch {
-      // Silently handle — clear local state regardless
+      // Silently handle — still rotate to a fresh session locally
     }
+    setSessionId(uuidv4())
     setMessages([])
     setStatus('ready')
     toast.info('New conversation started')
   }, [sessionId])
 
-  return { messages, loading, status, sendMessage, clearChat, sessionId }
+  return {
+    messages,
+    loading,
+    status,
+    sendMessage,
+    clearChat,
+    sessionId,
+    backendOnline,
+    modelName,
+  }
 }

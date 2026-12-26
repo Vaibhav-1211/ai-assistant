@@ -1,6 +1,6 @@
 # 🤖 Enterprise AI Assistant
 
-A production-quality, full-stack AI-powered business assistant built with **FastAPI + Gemini gemini-1.5-flash + React/TypeScript**.
+A full-stack AI-powered business assistant built with **FastAPI + Groq (`openai/gpt-oss-120b`) + React 19 / TypeScript (Vite)**.
 
 ---
 
@@ -9,12 +9,12 @@ A production-quality, full-stack AI-powered business assistant built with **Fast
 ```
 ┌─────────────────────────────────────────────────────────┐
 │                      FRONTEND (Vite/SWC)                │
-│  React 18 · TypeScript · Tailwind CSS · shadcn/ui       │
+│  React 19 · TypeScript · Tailwind CSS v4 · shadcn/ui    │
 │                                                         │
 │  ┌─────────────┐  ┌───────────────┐  ┌──────────────┐  │
-│  │   Sidebar   │  │ ChatInterface │  │  InputBar    │  │
-│  │ (sessions,  │  │  (messages,   │  │  (textarea,  │  │
-│  │  actions)   │  │  empty state) │  │   send btn)  │  │
+│  │ ActionPanel │  │ ChatInterface │  │MessageBubble │  │
+│  │  (sidebar / │  │  (messages,   │  │ (markdown +  │  │
+│  │   drawer)   │  │  empty state) │  │ action card) │  │
 │  └─────────────┘  └───────────────┘  └──────────────┘  │
 │           │                │                            │
 │           └────── useChat hook ────────────────────────►│
@@ -31,18 +31,18 @@ A production-quality, full-stack AI-powered business assistant built with **Fast
 │  │     history │  └────────────────────────────┘   │  │
 │  │  2. Intent  │                                    │  │
 │  │     classify│  ┌────────────────────────────┐   │  │
-│  │     (Gemini)│  │    Tools (mock business)    │   │  │
+│  │     (Groq)  │  │    Tools (mock business)    │   │  │
 │  │  3. Execute │  │  create_ticket()            │   │  │
 │  │     tools   │  │  get_employee_info()        │   │  │
 │  │  4. Final   │  │  generate_report()          │   │  │
 │  │     answer  │  │  query_knowledge_base()     │   │  │
-│  │     (Gemini)│  └────────────────────────────┘   │  │
+│  │     (Groq)  │  └────────────────────────────┘   │  │
 │  └─────────────┘                                    │  │
 │                         ▲  ▼                        │  │
-│               ┌─────────────────────┐               │  │
-│               │   Google Gemini SDK │               │  │
-│               │  gemini-2.0-flash   │               │  │
-│               └─────────────────────┘               │  │
+│               ┌──────────────────────┐              │  │
+│               │       Groq SDK       │              │  │
+│               │  openai/gpt-oss-120b │              │  │
+│               └──────────────────────┘              │  │
 └─────────────────────────────────────────────────────┘  │
 ```
 
@@ -55,15 +55,19 @@ A production-quality, full-stack AI-powered business assistant built with **Fast
 ```bash
 cd backend
 
+# Create and activate virtual environment
+python3 -m venv .venv
+source .venv/bin/activate
+
 # Copy and fill in your API key
 cp .env.example .env
-# Edit .env → set GEMINI_API_KEY=AIza...
+# Edit .env → set GROQ_API_KEY=gsk_...
 
 # Install dependencies
 pip install -r requirements.txt
 
 # Start the API server
-uvicorn main:app --reload
+uvicorn main:app --reload --port 8000
 # Runs at http://localhost:8000
 ```
 
@@ -82,21 +86,23 @@ npm run dev
 
 ---
 
-## Getting Your Gemini API Key
+## Getting Your Groq API Key
 
-1. Go to <https://aistudio.google.com/app/apikey>
-2. Sign in with your Google account
+1. Go to <https://console.groq.com/keys>
+2. Sign in to your Groq account
 3. Click **"Create API Key"**
-4. Copy the key — it starts with `AIza...`
-5. Paste it in `backend/.env` as `GEMINI_API_KEY=AIza...`
+4. Copy the key — it starts with `gsk_...`
+5. Paste it in `backend/.env` as `GROQ_API_KEY=gsk_...`
 
 ---
 
 ## Environment Variables
 
-| Variable | Description | Required |
-|---|---|---|
-| `GEMINI_API_KEY` | Your Google Gemini API key from aistudio.google.com | ✅ Yes |
+| Variable | Description | Default | Required |
+|---|---|---|---|
+| `GROQ_API_KEY` | Your Groq API key from console.groq.com | — | Yes |
+| `GROQ_MODEL` | Groq model for responses | `openai/gpt-oss-120b` | No |
+| `GROQ_INTENT_MODEL` | Optional lighter Groq model for Stage 1 intent classification | Same as `GROQ_MODEL` | No |
 
 ---
 
@@ -104,7 +110,7 @@ npm run dev
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/health` | Health check + active session count |
+| `GET` | `/health` | Health check, active session count, and active model |
 | `POST` | `/ask` | Send a message; returns AI answer + tool results |
 | `GET` | `/session/{id}/history` | Retrieve full conversation history |
 | `DELETE` | `/session/{id}` | Clear session memory |
@@ -145,7 +151,7 @@ npm run dev
 1. Intent classifier detects two tools: `get_employee_info` + `create_ticket`
 2. Employee lookup returns Sarah's full profile (Engineering department)
 3. Ticket created with Engineering department, high priority
-4. Gemini synthesizes both results into a structured response
+4. Groq synthesizes both results into a structured Markdown response
 5. UI shows collapsible "Actions Taken" card with both results
 
 ### Test 2 — Ambiguous (Challenging)
@@ -154,35 +160,34 @@ npm run dev
 
 **Expected flow:**
 1. Intent classifier detects `generate_report` but type is unspecified
-2. Defaults to `"sales"` report (as stated in INTENT_SYSTEM prompt rules)
-3. Gemini states the assumption: *"You didn't specify a report type, so I've generated a Sales report..."*
-4. Returns full sales KPIs
-5. User can follow up: `"Now show me the engineering one"` — memory preserves context
+2. Defaults to `"sales"` report (as stated in `INTENT_SYSTEM` prompt rules)
+3. Assistant states the assumption and returns full sales KPIs
+4. User can follow up: `"Now show me the engineering one"` — memory preserves context
 
 ---
 
 ## Engineering Improvements
 
 ### 1. Conversation Memory (Per-Session Sliding Window)
-Every request loads the full conversation history for the session from `memory.py`. A sliding window of 20 messages prevents token bloat while preserving relevant context. This means follow-up questions ("what department was she in?") work correctly — Gemini has the prior exchange.
+Every successful turn persists the user and assistant messages in `memory.py`. A sliding window of 20 messages prevents token bloat while preserving context. Unknown session reads do not create phantom session entries.
 
 ### 2. Two-Stage Tool Calling
-Rather than keyword-matching the user input (brittle), the backend makes a **lightweight Gemini call** using a strict JSON schema to classify intent. This gives:
-- **Higher accuracy**: Gemini understands natural language nuance
-- **Multi-tool support**: Can detect "look up X AND create a ticket"
-- **Parameter extraction**: Intelligently pulls title, priority, department from free text
+Rather than keyword-matching user input, the backend makes a lightweight Groq call using a strict JSON schema to classify intent, then executes detected tools sequentially and synthesizes the final response in a second Groq call.
 
 ### 3. Mock Business Tools
-Four realistic tool functions simulate a real enterprise integration layer. The architecture makes it trivial to swap them for real APIs (Jira, Okta, Salesforce, Confluence) — just replace the function bodies.
+Four tool functions simulate an enterprise integration layer (`create_ticket`, `get_employee_info`, `generate_report`, `query_knowledge_base`). Swap the function bodies to connect real APIs (Jira, Okta, Salesforce, Confluence).
+
+### 4. Safe Markdown Rendering
+Assistant responses render via `react-markdown` + `remark-gfm` with no raw HTML, supporting tables, code blocks, and links safely without XSS exposure.
 
 ---
 
-## Tradeoffs Discussed
+## Tradeoffs
 
 | Decision | Choice | Alternative | Reasoning |
 |---|---|---|---|
 | **Session storage** | In-memory dict | PostgreSQL / Redis | Fast to build; sufficient for demo. Production: use Redis with TTL |
-| **Tool calling** | Two-stage Gemini calls | Gemini function calling API | Gives explicit control over multi-tool ordering; function calling would be cleaner at scale |
-| **Streaming** | Standard HTTP response | SSE / WebSocket | Simpler architecture; streaming can be added by wrapping in `StreamingResponse` |
-| **Auth** | None | JWT / API keys | Out of scope for demo; easily added via FastAPI dependency injection |
-| **Frontend state** | useState + custom hook | React Query / Zustand | Simple state; overkill to add a state library for this scope |
+| **Tool calling** | Two-stage Groq prompt calls | Native function calling API | Explicit control over multi-tool ordering; native tool calling is cleaner at scale |
+| **Streaming** | Standard HTTP response | SSE / WebSocket | Simpler architecture; streaming can be added via `StreamingResponse` |
+| **Auth** | None | JWT / API keys | Out of scope for demo; add via FastAPI dependency injection |
+| **Frontend state** | React hooks (`useChat`) | React Query / Zustand | Simple scope; no extra state library needed |
