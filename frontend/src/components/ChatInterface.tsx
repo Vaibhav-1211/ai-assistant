@@ -25,10 +25,10 @@ function EmptyState({ onChipClick }: { onChipClick: (text: string) => void }) {
         <div
           className={cn(
             'flex h-20 w-20 items-center justify-center rounded-2xl',
-            'ai-avatar shadow-accent-glow'
+            'ai-avatar'
           )}
         >
-          <Bot className="h-10 w-10 text-white" />
+          <Bot className="h-10 w-10 text-accent-foreground" />
         </div>
         <div
           className={cn(
@@ -37,13 +37,13 @@ function EmptyState({ onChipClick }: { onChipClick: (text: string) => void }) {
             'bg-success border-2 border-background'
           )}
         >
-          <Sparkles className="h-3.5 w-3.5 text-white" />
+          <Sparkles className="h-3.5 w-3.5 text-success-foreground" />
         </div>
       </div>
 
       {/* Copy */}
       <div>
-        <h2 className="mb-2 text-2xl font-bold gradient-text">
+        <h2 className="mb-2 text-2xl font-semibold tracking-tight brand-heading">
           Enterprise AI Assistant
         </h2>
         <p className="max-w-sm text-sm text-text-secondary leading-relaxed">
@@ -64,7 +64,7 @@ function EmptyState({ onChipClick }: { onChipClick: (text: string) => void }) {
               'text-left text-sm text-text-secondary'
             )}
           >
-            <span className="mr-2 text-accent">→</span>
+            <span className="mr-2 text-link">→</span>
             {chip.text}
           </button>
         ))}

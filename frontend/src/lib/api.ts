@@ -11,6 +11,9 @@ const api = axios.create({
 api.interceptors.response.use(
   (res) => res,
   (err) => {
+    if (axios.isCancel(err)) {
+      return Promise.reject(err)
+    }
     const detail = err.response?.data?.detail ?? err.message
     console.error('[API Error]', detail)
     return Promise.reject(new Error(detail ?? 'Request failed'))
@@ -31,8 +34,8 @@ export async function getHistory(sessionId: string) {
   return data
 }
 
-export async function checkHealth() {
-  const { data } = await api.get('/health')
+export async function checkHealth(signal?: AbortSignal) {
+  const { data } = await api.get('/health', { signal })
   return data
 }
 

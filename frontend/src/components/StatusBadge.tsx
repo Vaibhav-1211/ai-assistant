@@ -15,7 +15,7 @@ const CONFIG = {
   thinking: {
     dot: 'bg-accent status-dot-thinking',
     text: 'Thinking…',
-    textColor: 'text-accent',
+    textColor: 'text-link',
   },
   error: {
     dot: 'bg-error',

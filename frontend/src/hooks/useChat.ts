@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react'
+import axios from 'axios'
 import { v4 as uuidv4 } from 'uuid'
 import { toast } from 'sonner'
 import { askQuestion, checkHealth, clearSession } from '@/lib/api'
@@ -21,14 +22,25 @@ export function useChat() {
 
   useEffect(() => {
     let active = true
+    let controller: AbortController | null = null
     const pollHealth = async () => {
+      controller?.abort()
+      const current = new AbortController()
+      controller = current
       try {
-        const data = await checkHealth()
-        if (!active) return
+        const data = await checkHealth(current.signal)
+        if (!active || current.signal.aborted) return
         setBackendOnline(true)
         if (typeof data?.model === 'string') setModelName(data.model)
-      } catch {
-        if (!active) return
+      } catch (err) {
+        if (
+          !active ||
+          current.signal.aborted ||
+          axios.isCancel(err) ||
+          (err instanceof Error && (err.name === 'CanceledError' || err.name === 'AbortError'))
+        ) {
+          return
+        }
         setBackendOnline(false)
       }
     }
@@ -36,6 +48,7 @@ export function useChat() {
     const id = window.setInterval(pollHealth, 30_000)
     return () => {
       active = false
+      controller?.abort()
       window.clearInterval(id)
     }
   }, [])
