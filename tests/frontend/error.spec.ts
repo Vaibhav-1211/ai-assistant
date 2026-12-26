@@ -54,7 +54,7 @@ test.describe('Error Handling & Edge Cases', () => {
      * (loading state). Once the response arrives it becomes enabled again.
      */
     const input = page.locator('textarea');
-    await input.fill('Who is Sarah Chen?');
+    await input.fill('Who is Maya Rodriguez?');
     await input.press('Enter');
 
     // Check disabled state immediately after send
@@ -74,7 +74,7 @@ test.describe('Error Handling & Edge Cases', () => {
     const input = page.locator('textarea');
 
     // First message
-    await input.fill('Who is Raj Patel?');
+    await input.fill('Who is Noah Kim?');
     await input.press('Enter');
     await expect(input).toBeEnabled({ timeout: 20000 });
 

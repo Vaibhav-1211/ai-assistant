@@ -50,8 +50,8 @@ def test_rapid_fire_requests_no_crash(client):
     """
     session = str(uuid.uuid4())
     questions = [
-        "Who is Sarah Chen?",
-        "Who is Raj Patel?",
+        "Who is Maya Rodriguez?",
+        "Who is Noah Kim?",
         "What is the leave policy?",
         "Generate a sales report",
         "Create a low priority ticket for printer issue",
@@ -101,7 +101,7 @@ def test_health_always_available_during_ask(client):
     """
     # Seed some session state
     sid = str(uuid.uuid4())
-    client.post("/ask", json={"question": "Who is Priya Sharma?", "session_id": sid})
+    client.post("/ask", json={"question": "Who is Amina Diallo?", "session_id": sid})
 
     # Health must still respond
     r = client.get("/health")

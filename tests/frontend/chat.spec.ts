@@ -48,10 +48,10 @@ test.describe('Chat Interface — Basic', () => {
 
   test('All four example chips are shown in empty state', async ({ page }) => {
     /** Empty state renders four suggestion chips the user can click. */
-    await expect(page.locator('button:has-text("Who is Priya Sharma?")')).toBeVisible();
+    await expect(page.locator('button:has-text("Who is Amina Diallo?")')).toBeVisible();
     await expect(page.locator('button:has-text("Create a high priority IT ticket")')).toBeVisible();
     await expect(page.locator('button:has-text("Generate a sales report")')).toBeVisible();
-    await expect(page.locator("button:has-text(\"What's the leave policy?\")")).toBeVisible();
+    await expect(page.locator("button:has-text(\"What's the remote work policy?\")")).toBeVisible();
   });
 
   test('Model badge shows in top bar', async ({ page }) => {
@@ -74,10 +74,10 @@ test.describe('Chat Interface — Basic', () => {
   });
 
   test('Clicking an example chip sends that message', async ({ page }) => {
-    /** Clicking the 'Who is Priya Sharma?' chip submits it as a user message. */
-    await page.locator('button:has-text("Who is Priya Sharma?")').click();
+    /** Clicking the 'Who is Amina Diallo?' chip submits it as a user message. */
+    await page.locator('button:has-text("Who is Amina Diallo?")').click();
     // The text should now appear in the chat as a user bubble
-    await expect(page.locator('text=Who is Priya Sharma?').last()).toBeVisible();
+    await expect(page.locator('text=Who is Amina Diallo?').last()).toBeVisible();
   });
 
   test('Typing a message and pressing Enter submits it', async ({ page }) => {
@@ -112,7 +112,7 @@ test.describe('Chat Interface — Basic', () => {
   test('Input clears after sending a message', async ({ page }) => {
     /** After the message is sent, the textarea is emptied automatically. */
     const input = page.locator('textarea');
-    await input.fill('Who is Sarah Chen?');
+    await input.fill('Who is Maya Rodriguez?');
     await input.press('Enter');
     // Input should clear immediately on send
     await expect(input).toHaveValue('', { timeout: 2000 });

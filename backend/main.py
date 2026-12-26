@@ -81,7 +81,7 @@ client = Groq(api_key=_api_key)
 # Prompts
 # ─────────────────────────────────────────────────────────────────────────────
 
-SYSTEM_PROMPT = """You are an enterprise AI assistant for a mid-size technology company. You are helpful, professional, and concise. You have access to these business tools:
+SYSTEM_PROMPT = """You are an enterprise AI assistant for Cedarline Systems, a mid-size technology company. You are helpful, professional, and concise. You have access to these business tools:
 
 1. create_ticket - Create support/IT/HR tickets
 2. get_employee_info - Look up employee directory
@@ -116,14 +116,14 @@ Rules:
 - Extract parameters verbatim from the user's message where possible.
 
 Examples:
-User: "Who is Priya Sharma?"
-→ {"tools": [{"tool": "get_employee_info", "params": {"name": "Priya Sharma"}}]}
+User: "Who is Amina Diallo?"
+→ {"tools": [{"tool": "get_employee_info", "params": {"name": "Amina Diallo"}}]}
 
-User: "Create a high priority ticket for VPN access issue"
-→ {"tools": [{"tool": "create_ticket", "params": {"title": "VPN access issue", "priority": "high", "department": "IT"}}]}
+User: "Create a high priority ticket for SSO login issue"
+→ {"tools": [{"tool": "create_ticket", "params": {"title": "SSO login issue", "priority": "high", "department": "IT"}}]}
 
-User: "Look up Sarah Chen and open a critical ticket for her team's outage"
-→ {"tools": [{"tool": "get_employee_info", "params": {"name": "Sarah Chen"}}, {"tool": "create_ticket", "params": {"title": "Team server outage", "priority": "critical", "department": "Engineering"}}]}
+User: "Look up Maya Rodriguez and open a critical ticket for her team's outage"
+→ {"tools": [{"tool": "get_employee_info", "params": {"name": "Maya Rodriguez"}}, {"tool": "create_ticket", "params": {"title": "Team server outage", "priority": "critical", "department": "Engineering"}}]}
 
 User: "I need a report"
 → {"tools": [{"tool": "generate_report", "params": {"report_type": "sales", "date_range": "last 30 days"}}]}

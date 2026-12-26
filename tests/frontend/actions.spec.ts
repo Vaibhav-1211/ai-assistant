@@ -24,11 +24,11 @@ test.describe('Business Actions — Tool Calling', () => {
 
   test('Employee lookup shows "Actions Taken" card', async ({ page }) => {
     /**
-     * Asking 'Who is Priya Sharma?' triggers get_employee_info.
+     * Asking 'Who is Amina Diallo?' triggers get_employee_info.
      * The MessageBubble renders an ActionResultCard with 'Actions Taken' text.
      */
     const input = page.locator('textarea');
-    await input.fill('Who is Priya Sharma?');
+    await input.fill('Who is Amina Diallo?');
     await input.press('Enter');
     await page.waitForTimeout(12000);
     await expect(page.locator('text=Actions Taken')).toBeVisible({ timeout: 20000 });
@@ -40,7 +40,7 @@ test.describe('Business Actions — Tool Calling', () => {
      * (mapped from the action name in ACTION_LABELS inside MessageBubble.tsx).
      */
     const input = page.locator('textarea');
-    await input.fill('Who is Sarah Chen?');
+    await input.fill('Who is Maya Rodriguez?');
     await input.press('Enter');
     await page.waitForTimeout(12000);
     await expect(page.locator('text=Employee Lookup')).toBeVisible({ timeout: 20000 });
@@ -171,7 +171,7 @@ test.describe('Business Actions — Tool Calling', () => {
      * clicking again hides it.
      */
     const input = page.locator('textarea');
-    await input.fill('Who is Sarah Chen?');
+    await input.fill('Who is Maya Rodriguez?');
     await input.press('Enter');
     await page.waitForTimeout(12000);
 

@@ -98,34 +98,34 @@ def test_create_ticket_assigned_to_on_call():
 
 # ── get_employee_info ─────────────────────────────────────────────────────────
 
-def test_get_employee_sarah_chen():
-    """Sarah Chen is found in Engineering with correct email."""
-    result = get_employee_info("Sarah Chen")
+def test_get_employee_maya_rodriguez():
+    """Maya Rodriguez is found in Engineering with correct email."""
+    result = get_employee_info("Maya Rodriguez")
     assert result["department"] == "Engineering"
-    assert result["email"] == "sarah.chen@company.com"
+    assert result["email"] == "maya.rodriguez@example.com"
 
 
-def test_get_employee_raj_patel():
-    """Raj Patel is found in the Product department."""
-    result = get_employee_info("Raj Patel")
+def test_get_employee_noah_kim():
+    """Noah Kim is found in the Product department."""
+    result = get_employee_info("Noah Kim")
     assert result["department"] == "Product"
 
 
-def test_get_employee_maria_garcia():
-    """Maria Garcia is found in Human Resources."""
-    result = get_employee_info("Maria Garcia")
+def test_get_employee_elena_novak():
+    """Elena Novak is found in Human Resources."""
+    result = get_employee_info("Elena Novak")
     assert result["department"] == "Human Resources"
 
 
-def test_get_employee_james_wilson():
-    """James Wilson is found in Sales."""
-    result = get_employee_info("James Wilson")
+def test_get_employee_liam_oconnor():
+    """Liam O'Connor is found in Sales."""
+    result = get_employee_info("Liam O'Connor")
     assert result["department"] == "Sales"
 
 
-def test_get_employee_priya_sharma():
-    """Priya Sharma is found in Engineering."""
-    result = get_employee_info("Priya Sharma")
+def test_get_employee_amina_diallo():
+    """Amina Diallo is found in Engineering."""
+    result = get_employee_info("Amina Diallo")
     assert result["department"] == "Engineering"
 
 
@@ -143,20 +143,20 @@ def test_get_employee_not_found_contains_suggestion():
 
 
 def test_get_employee_case_insensitive_exact():
-    """Lowercase lookup for 'sarah chen' still returns the correct record."""
-    result = get_employee_info("sarah chen")
-    assert result.get("name") == "Sarah Chen"
+    """Lowercase lookup for 'maya rodriguez' still returns the correct record."""
+    result = get_employee_info("maya rodriguez")
+    assert result.get("name") == "Maya Rodriguez"
 
 
 def test_get_employee_partial_first_name():
-    """Partial first-name match 'Priya' resolves to Priya Sharma's record."""
-    result = get_employee_info("Priya")
+    """Partial first-name match 'Amina' resolves to Amina Diallo's record."""
+    result = get_employee_info("Amina")
     assert result.get("department") == "Engineering"
 
 
 def test_get_employee_result_has_all_fields():
     """A successful lookup result includes name, department, title, email, manager."""
-    result = get_employee_info("Sarah Chen")
+    result = get_employee_info("Maya Rodriguez")
     for field in ["name", "department", "title", "email", "manager"]:
         assert field in result, f"Missing field: {field}"
 
@@ -307,4 +307,4 @@ def test_query_partial_keyword_match():
     """A partial keyword like 'expense' resolves to the expense policy entry."""
     result = query_knowledge_base("expense")
     assert isinstance(result, str)
-    assert "expensify" in result.lower() or "expense" in result.lower()
+    assert "expenses.example.com" in result.lower() or "expense" in result.lower()
