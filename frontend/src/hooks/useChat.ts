@@ -12,13 +12,17 @@ const ACTION_LABELS: Record<string, string> = {
   query_knowledge_base: 'Policy Retrieved',
 }
 
+export type BackendStatus = 'waking' | 'online' | 'offline'
+
 export function useChat() {
   const [messages, setMessages] = useState<Message[]>([])
   const [loading, setLoading] = useState(false)
   const [status, setStatus] = useState<AppStatus>('ready')
   const [sessionId, setSessionId] = useState<string>(() => uuidv4())
-  const [backendOnline, setBackendOnline] = useState<boolean | null>(null)
+  const [backendStatus, setBackendStatus] = useState<BackendStatus>('waking')
   const [modelName, setModelName] = useState<string | null>(null)
+  const backendOnline: boolean | null =
+    backendStatus === 'online' ? true : backendStatus === 'offline' ? false : null
 
   useEffect(() => {
     let active = true
@@ -30,7 +34,7 @@ export function useChat() {
       try {
         const data = await checkHealth(current.signal)
         if (!active || current.signal.aborted) return
-        setBackendOnline(true)
+        setBackendStatus('online')
         if (typeof data?.model === 'string') setModelName(data.model)
       } catch (err) {
         if (
@@ -41,7 +45,7 @@ export function useChat() {
         ) {
           return
         }
-        setBackendOnline(false)
+        setBackendStatus('offline')
       }
     }
     pollHealth()
@@ -85,7 +89,7 @@ export function useChat() {
         }
 
         setMessages((prev) => [...prev, aiMsg])
-        setBackendOnline(true)
+        setBackendStatus('online')
         setStatus('ready')
 
         // Toast notification for successful tool actions
@@ -109,12 +113,17 @@ export function useChat() {
           rawMessage.toLowerCase().includes('timeout') ||
           rawMessage.toLowerCase().includes('failed to fetch')
 
-        if (isNetworkError) setBackendOnline(false)
+        if (isNetworkError) setBackendStatus('offline')
+
+        const displayMessage =
+          isNetworkError && backendStatus === 'waking'
+            ? 'Waking up the server… This can take up to a minute on the free tier. Please try again shortly.'
+            : rawMessage
 
         const errorMsg: Message = {
           id: uuidv4(),
           role: 'error',
-          content: rawMessage,
+          content: displayMessage,
           timestamp: new Date(),
         }
         setMessages((prev) => [...prev, errorMsg])
@@ -122,7 +131,9 @@ export function useChat() {
 
         toast.error('Request failed', {
           description: isNetworkError
-            ? 'Could not reach the backend. Is it running?'
+            ? backendStatus === 'waking'
+              ? 'The server may still be waking up. Please try again in a moment.'
+              : 'Could not reach the backend. Is it running?'
             : rawMessage,
           duration: 5000,
         })
@@ -132,7 +143,7 @@ export function useChat() {
         setTimeout(() => setStatus((s) => (s === 'error' ? 'ready' : s)), 3000)
       }
     },
-    [sessionId, loading]
+    [sessionId, loading, backendStatus]
   )
 
   const clearChat = useCallback(async () => {
@@ -155,6 +166,7 @@ export function useChat() {
     clearChat,
     sessionId,
     backendOnline,
+    backendStatus,
     modelName,
   }
 }

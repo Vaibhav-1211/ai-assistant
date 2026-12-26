@@ -91,7 +91,7 @@ function InputBar({ value, onChange, onSend, loading }: InputBarProps) {
       </div>
 
       {/* Footer row */}
-      <div className="mt-2 flex items-center justify-between px-1">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
         <p className="text-[10px] text-text-muted">
           Enter to send · Shift+Enter for newline
         </p>
@@ -106,6 +106,9 @@ function InputBar({ value, onChange, onSend, loading }: InputBarProps) {
           </p>
         )}
       </div>
+      <p className="mt-1 px-1 text-[10px] text-text-muted">
+        Demo uses fictional data only — do not enter personal information.
+      </p>
     </div>
   )
 }
@@ -116,7 +119,7 @@ interface SidebarProps {
   messageCount: number
   loading: boolean
   status: import('@/types').AppStatus
-  backendOnline: boolean | null
+  backendStatus: import('@/hooks/useChat').BackendStatus
   modelLabel: string
   mobileOpen: boolean
   onCloseMobile: () => void
@@ -129,7 +132,7 @@ function Sidebar({
   messageCount,
   loading,
   status,
-  backendOnline,
+  backendStatus,
   modelLabel,
   mobileOpen,
   onCloseMobile,
@@ -137,11 +140,11 @@ function Sidebar({
   onQuickAction,
 }: SidebarProps) {
   const dotClass =
-    backendOnline === true
+    backendStatus === 'online'
       ? 'bg-success'
-      : backendOnline === false
+      : backendStatus === 'offline'
         ? 'bg-error'
-        : 'bg-warning'
+        : 'bg-warning status-dot-thinking'
 
   return (
     <>
@@ -242,8 +245,10 @@ function Sidebar({
           <div className="flex items-center gap-2 rounded-lg bg-surface-elevated border border-border px-3 py-2">
             <div className={cn('h-1.5 w-1.5 rounded-full flex-shrink-0', dotClass)} />
             <p className="text-[11px] text-text-muted truncate">
-              {backendOnline === false ? (
+              {backendStatus === 'offline' ? (
                 <span className="text-error font-medium">Backend unreachable</span>
+              ) : backendStatus === 'waking' ? (
+                <span className="text-warning font-medium">Waking up the server…</span>
               ) : (
                 <>
                   <span className="text-text-secondary font-medium">{modelLabel}</span>
@@ -312,7 +317,7 @@ export default function App() {
     sendMessage,
     clearChat,
     sessionId,
-    backendOnline,
+    backendStatus,
     modelName,
   } = useChat()
   const [inputValue, setInputValue] = useState('')
@@ -320,9 +325,9 @@ export default function App() {
 
   const modelLabel = modelName
     ? modelName.replace(/\s*\(Groq\)$/i, '')
-    : backendOnline === false
+    : backendStatus === 'offline'
       ? 'Offline'
-      : 'Connecting…'
+      : 'Waking…'
 
   const handleSend = useCallback(
     async (text: string) => {
@@ -352,7 +357,7 @@ export default function App() {
         messageCount={messages.length}
         loading={loading}
         status={status}
-        backendOnline={backendOnline}
+        backendStatus={backendStatus}
         modelLabel={modelLabel}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
