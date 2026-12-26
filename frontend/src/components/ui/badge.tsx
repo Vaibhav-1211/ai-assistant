@@ -8,13 +8,13 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default:
-          'border-border-accent bg-accent-muted text-accent-hover',
+          'border-border-accent bg-accent-muted text-link',
         success:
-          'border-green-800/40 bg-success-muted text-success',
+          'border-success-border bg-success-muted text-success',
         warning:
-          'border-yellow-800/40 bg-yellow-900/20 text-warning',
+          'border-warning-border bg-warning-muted text-warning',
         error:
-          'border-red-800/40 bg-error-muted text-error',
+          'border-error-border bg-error-muted text-error',
         secondary:
           'border-border bg-surface-elevated text-text-secondary',
         outline:

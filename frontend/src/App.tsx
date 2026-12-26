@@ -79,7 +79,7 @@ function InputBar({ value, onChange, onSend, loading }: InputBarProps) {
         <button
           onClick={handleSend}
           disabled={!value.trim() || loading || value.length > MAX_CHARS}
-          className="send-btn mb-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-white"
+          className="send-btn mb-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-accent-foreground"
           title={loading ? 'Waiting for response…' : 'Send (Enter)'}
         >
           {loading ? (
@@ -147,7 +147,7 @@ function Sidebar({
     <>
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/60 md:hidden"
+          className="fixed inset-0 z-40 bg-backdrop md:hidden"
           onClick={onCloseMobile}
           aria-hidden="true"
         />
@@ -164,14 +164,14 @@ function Sidebar({
         <div className="px-4 pt-5 pb-4">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-3">
-              <div className="ai-avatar flex h-9 w-9 items-center justify-center rounded-xl shadow-accent-glow">
-                <Cpu className="h-5 w-5 text-white" />
+              <div className="ai-avatar flex h-9 w-9 items-center justify-center rounded-xl">
+                <Cpu className="h-5 w-5 text-accent-foreground" />
               </div>
               <div>
-                <h1 className="text-sm font-bold text-text-primary leading-tight">
+                <h1 className="text-sm font-semibold text-text-primary leading-tight">
                   Enterprise
                 </h1>
-                <p className="gradient-text text-sm font-semibold leading-tight">
+                <p className="text-sm font-medium text-link leading-tight">
                   AI Assistant
                 </p>
               </div>
@@ -193,7 +193,7 @@ function Sidebar({
               onCloseMobile()
             }}
             disabled={loading}
-            className="new-chat-btn w-full flex items-center justify-center gap-2 rounded-lg py-2.5 px-4 text-sm font-medium text-white disabled:opacity-50"
+            className="new-chat-btn w-full flex items-center justify-center gap-2 rounded-lg py-2.5 px-4 text-sm font-medium text-accent-foreground disabled:opacity-50"
           >
             <PlusCircle className="h-4 w-4" />
             New Conversation
@@ -289,7 +289,7 @@ function TopBar({
           Enterprise Assistant
         </h2>
         <span className="hidden sm:inline text-text-muted">·</span>
-        <span className="hidden sm:inline rounded-full border border-blue-500/30 bg-blue-500/10 px-2.5 py-0.5 text-[11px] font-medium text-blue-400 truncate">
+        <span className="hidden sm:inline rounded-full border border-border-accent bg-accent-muted px-2.5 py-0.5 text-[11px] font-medium text-link truncate">
           {modelLabel}
         </span>
       </div>
@@ -389,12 +389,12 @@ export default function App() {
         position="top-right"
         offset={{ top: 64 }}
         mobileOffset={{ top: 64 }}
-        theme="dark"
+        theme="system"
         toastOptions={{
           style: {
-            background: '#1C1C28',
-            border: '1px solid #2A2A3A',
-            color: '#F1F5F9',
+            background: 'var(--ds-toaster-bg)',
+            border: '1px solid var(--ds-toaster-border)',
+            color: 'var(--ds-toaster-fg)',
           },
         }}
       />

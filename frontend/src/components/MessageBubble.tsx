@@ -122,8 +122,8 @@ function ActionResultCard({
 function ThinkingBubble() {
   return (
     <div className="flex items-start gap-3 message-enter">
-      <div className="ai-avatar flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full shadow-md">
-        <Sparkles className="h-4 w-4 text-white" />
+      <div className="ai-avatar flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full">
+        <Sparkles className="h-4 w-4 text-accent-foreground" />
       </div>
       <div className="rounded-2xl rounded-tl-sm bg-ai-msg border border-border px-4 py-3 shadow-card">
         <div className="flex items-center gap-1.5 h-4">
@@ -154,8 +154,8 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
           <div
             className={cn(
               'rounded-2xl rounded-tr-sm px-4 py-3',
-              'bg-user-msg border border-indigo-900/50',
-              'text-sm text-text-primary leading-relaxed shadow-card'
+              'bg-user-msg border border-user-msg-border',
+              'text-sm text-user-msg-fg leading-relaxed shadow-card'
             )}
           >
             {message.content}
@@ -183,7 +183,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
         <div
           className={cn(
             'flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full',
-            'bg-error-muted border border-red-800/40'
+            'bg-error-muted border border-error-border'
           )}
         >
           <span className="text-[11px] font-bold text-error">!</span>
@@ -192,7 +192,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
           <div
             className={cn(
               'rounded-2xl rounded-tl-sm px-4 py-3',
-              'bg-error-muted border border-red-800/40',
+              'bg-error-muted border border-error-border',
               'text-sm text-error leading-relaxed'
             )}
           >
@@ -210,8 +210,8 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
   return (
     <div className="flex items-start gap-3 message-enter">
       {/* AI avatar */}
-      <div className="ai-avatar flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full shadow-md">
-        <Sparkles className="h-4 w-4 text-white" />
+      <div className="ai-avatar flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full">
+        <Sparkles className="h-4 w-4 text-accent-foreground" />
       </div>
 
       <div className="max-w-[80%] min-w-0">
