@@ -52,7 +52,7 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="Enterprise AI Assistant API",
-    description="FastAPI backend powered by Groq llama-3.3-70b-versatile",
+    description="FastAPI backend powered by Groq",
     version="1.0.0",
 )
 
@@ -71,6 +71,8 @@ app.add_middleware(
 _api_key = os.getenv("GROQ_API_KEY")
 if not _api_key:
     raise RuntimeError("GROQ_API_KEY not set. Copy .env.example → .env and fill it in.")
+
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
 client = Groq(api_key=_api_key)
 
@@ -196,7 +198,7 @@ def health():
         "status": "ok",
         "timestamp": datetime.utcnow().isoformat() + "Z",
         "active_sessions": session_count(),
-        "model": "llama-3.3-70b-versatile (Groq)",
+        "model": f"{GROQ_MODEL} (Groq)",
     }
 
 
@@ -239,15 +241,15 @@ async def ask(request: AskRequest):
         )
 
         intent_completion = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model=GROQ_MODEL,
             messages=[
                 {"role": "system", "content": INTENT_SYSTEM},
                 {"role": "user", "content": f"Conversation:\n{history_text}\n\nReturn JSON now:"}
             ],
             temperature=0,
-            max_tokens=500,
+            max_tokens=1024,
         )
-        raw = intent_completion.choices[0].message.content.strip()
+        raw = (intent_completion.choices[0].message.content or "").strip()
 
         # Strip any accidental markdown backticks the model might add
         raw = raw.replace("```json", "").replace("```", "").strip()
@@ -302,12 +304,12 @@ async def ask(request: AskRequest):
         messages_for_groq.append({"role": "user", "content": user_message_to_send})
 
         final_completion = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model=GROQ_MODEL,
             messages=messages_for_groq,
             temperature=0.7,
-            max_tokens=1000,
+            max_tokens=2048,
         )
-        answer = final_completion.choices[0].message.content
+        answer = final_completion.choices[0].message.content or ""
         tokens_used = final_completion.usage.total_tokens
     except Exception as e:
         if "rate_limit" in str(e).lower() or "429" in str(e):
