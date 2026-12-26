@@ -26,6 +26,7 @@ from groq import AuthenticationError, BadRequestError, Groq, RateLimitError
 
 from memory import add_message, clear_session, get_history, session_count
 from models import AskRequest, AskResponse, HistoryMessage, HistoryResponse
+from rate_limit import enforce_rate_limit
 from tools import (
     create_ticket,
     generate_report,
@@ -56,12 +57,35 @@ app = FastAPI(
     version="1.0.0",
 )
 
+DEFAULT_ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+]
+
+
+def _parse_allowed_origins() -> list[str]:
+    raw = os.getenv("ALLOWED_ORIGINS", "")
+    if not raw.strip():
+        return list(DEFAULT_ALLOWED_ORIGINS)
+    origins = []
+    for item in raw.split(","):
+        origin = item.strip().rstrip("/")
+        # Explicitly reject wildcard origins
+        if origin and origin != "*":
+            origins.append(origin)
+    return origins or list(DEFAULT_ALLOWED_ORIGINS)
+
+
+ALLOWED_ORIGINS = _parse_allowed_origins()
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:5173"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type"],
 )
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -221,7 +245,10 @@ def get_session_history(session_id: str):
 
 
 @app.post("/ask", response_model=AskResponse)
-async def ask(request: AskRequest):
+async def ask(request: AskRequest, http_request: Request):
+    # Enforce per-visitor and global quota limits BEFORE calling Groq
+    enforce_rate_limit(http_request)
+
     session_id = request.session_id
     question = request.question
 

@@ -1,10 +1,14 @@
 import axios from 'axios'
 import type { AskRequest, AskResponse } from '@/types'
 
+export const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || 'http://localhost:8000'
+).replace(/\/+$/, '')
+
 const api = axios.create({
-  baseURL: 'http://localhost:8000',
+  baseURL: API_BASE_URL,
   headers: { 'Content-Type': 'application/json' },
-  timeout: 90_000, // 90s — Groq reasoning models can take time on multi-tool calls
+  timeout: 90_000, // 90s — covers Render free-tier cold start + Groq reasoning calls
 })
 
 // Response interceptor for structured error logging
@@ -35,7 +39,7 @@ export async function getHistory(sessionId: string) {
 }
 
 export async function checkHealth(signal?: AbortSignal) {
-  const { data } = await api.get('/health', { signal })
+  const { data } = await api.get('/health', { signal, timeout: 75_000 })
   return data
 }
 

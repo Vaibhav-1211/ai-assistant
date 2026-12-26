@@ -1,74 +1,95 @@
-# Deployment Notes
+# Deployment Guide (Vercel + Render Free Plan)
 
-> **Status:** This project is **not currently deployed**. It is configured for local development only (`http://localhost:5173` → `http://localhost:8000`).
-
-This document outlines what would be required to host the application safely in a production environment.
+> **Status:** Prepared for hosting, **not yet deployed**. No live URLs exist yet.
 
 ---
 
-## 1. Externalize the Frontend API URL
+## Architecture
 
-Currently, `frontend/src/lib/api.ts` hardcodes:
-
-```ts
-baseURL: 'http://localhost:8000'
-```
-
-Before deploying, replace this with a Vite build-time environment variable (e.g. `import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'`) and configure it on the hosting platform.
+- **Frontend:** Vercel (static Vite build from `frontend/dist/`)
+- **Backend:** Render Web Service, Free plan (FastAPI + Uvicorn from `backend/`, Python `3.12.16` pinned via `backend/.python-version`)
 
 ---
 
-## 2. Configure Production CORS
+## 1. Deploy Backend on Render (Free Plan)
 
-Currently, `backend/main.py` hardcodes local origins:
+Create a new **Web Service** connected to your repository with these exact settings:
 
-```python
-allow_origins=["http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:5173"]
-```
+| Setting | Value |
+|---|---|
+| **Runtime** | `Python 3` |
+| **Root Directory** | `backend` |
+| **Python Version** | `3.12.16` (pinned in `backend/.python-version`) |
+| **Build Command** | `pip install -r requirements.txt` |
+| **Start Command** | `uvicorn main:app --host 0.0.0.0 --port $PORT` |
+| **Health Check Path** | `/health` |
+| **Instance Type** | `Free` |
 
-Read allowed origins from an environment variable (e.g. `ALLOWED_ORIGINS=https://your-app.example.com`) and restrict `allow_methods` and `allow_headers` instead of using `"*"` with `allow_credentials=True`.
+### Backend Environment Variables (Render Dashboard)
 
----
+| Variable | Recommended Value | Notes |
+|---|---|---|
+| `GROQ_API_KEY` | *(secret from console.groq.com)* | Mark as secret; never commit |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | Default in code if omitted |
+| `GROQ_INTENT_MODEL` | `openai/gpt-oss-20b` | Optional: lower quota use for Stage 1 |
+| `ALLOWED_ORIGINS` | `https://<your-vercel-app>.vercel.app` | Comma-separated; no wildcard `*`; no trailing slash |
+| `RATE_LIMIT_PER_MINUTE` | `5` | Per-visitor cap on `POST /ask` |
+| `RATE_LIMIT_PER_DAY` | `30` | Per-visitor daily cap on `POST /ask` |
+| `GLOBAL_DAILY_CAP` | `100` | Global daily cap across all visitors |
+| `TRUSTED_PROXY_HOPS` | `1` | Reads rightmost IP appended by Render's proxy; ignores spoofed leftmost `X-Forwarded-For` values |
+| `MAX_SESSIONS` | `200` | LRU cap on in-memory sessions |
+| `PYTHON_VERSION` | `3.12.16` | Optional explicit backup to `backend/.python-version` |
 
-## 3. Replace In-Memory Session Storage
-
-`backend/memory.py` stores conversations in a Python dictionary:
-- Data is lost on every deploy, restart, or crash.
-- Multiple workers/replicas cannot share session state.
-- Memory grows unboundedly over time without TTL eviction.
-
-For production, back `memory.py` with **Redis** (with session TTL) or **PostgreSQL**.
-
----
-
-## 4. Add Authentication, Authorization & Rate Limiting
-
-Currently, the backend has **no authentication** and **no per-user rate limiting**. Anyone who can reach the API can spend your `GROQ_API_KEY` quota and read/delete any `session_id` if they know or guess it.
-
-Before exposing publicly:
-- Add authentication (e.g., JWT, OAuth/SSO, or session cookies) and scope sessions to the authenticated user.
-- Add per-IP / per-user rate limiting on `POST /ask`.
-- Enforce HTTPS / TLS termination at your reverse proxy or platform edge.
-
----
-
-## 5. Replace Mock Business Tools
-
-`backend/tools.py` contains hardcoded fictional **Cedarline Systems** data (`@example.com` addresses, mock tickets, static KPIs, and static policies). To use this in a real organization, replace each function body with real service integrations (ticketing, directory, analytics, and docs APIs) using scoped credentials and audit logging.
+> After deploying Render, copy its `https://<service>.onrender.com` URL for Vercel.
 
 ---
 
-## 6. Secrets, Quota & Reliability
+## 2. Deploy Frontend on Vercel
 
-- **Secrets management:** Store `GROQ_API_KEY` in the platform's secret manager — never in the repo, client bundle, or Docker image layers.
-- **Groq tier & limits:** Move off the free tier (`100` RPD on `openai/gpt-oss-120b`) or configure a higher-throughput model via `GROQ_MODEL` / `GROQ_INTENT_MODEL`.
-- **Observability:** Forward structured backend logs to a log aggregator and monitor `429`, `502`, `500`, and latency metrics.
-- **Process runner:** Run FastAPI without `--reload` (e.g., `uvicorn main:app --host 0.0.0.0 --port $PORT` or Gunicorn with Uvicorn workers once session storage is externalized).
+Import the same repository in Vercel with these exact settings:
+
+| Setting | Value |
+|---|---|
+| **Framework Preset** | `Vite` |
+| **Root Directory** | `frontend` |
+| **Install Command** | `npm install` |
+| **Build Command** | `npm run build` |
+| **Output Directory** | `dist` |
+
+### Frontend Environment Variables (Vercel Dashboard)
+
+| Variable | Value |
+|---|---|
+| `VITE_API_URL` | `https://<service>.onrender.com` *(no trailing slash)* |
+
+Then return to Render and set `ALLOWED_ORIGINS` to your exact Vercel production URL (and optionally comma-separate any preview domain you explicitly trust — never use `*`).
 
 ---
 
-## 7. Build & Hosting Topology
+## 3. Built-In Hosting Safeguards
 
-- **Frontend:** Static build output from `npm run build` (`frontend/dist/`) served over a CDN / static host (e.g., Vercel, Netlify, Cloudflare Pages, or Nginx). Remember SPA fallback routing to `index.html` if routes are added later.
-- **Backend:** Containerized or PaaS Python 3.12 service (e.g., Render, Railway, Fly.io, Cloud Run) running `backend/requirements.txt` with `GROQ_API_KEY`, `GROQ_MODEL`, and production `ALLOWED_ORIGINS`.
-- **Pin dependencies:** Consider pinning exact versions (or generating a lockfile) in `backend/requirements.txt` for reproducible deploys.
+- **Quota protection (`backend/rate_limit.py`):** Per-IP sliding-window limits (`5/min`, `30/day`) plus a global daily cap (`100/day`) enforced on `POST /ask` **before** calling Groq. Rejects excess calls with `429` and a `Retry-After` header. IP extraction counts from the right of `X-Forwarded-For` using `TRUSTED_PROXY_HOPS` and validates IP syntax so spoofed client headers are bypassed. Tracked IPs are bounded (`10,000` max).
+- **Memory cap (`backend/memory.py`):** Uses an `OrderedDict` capped at `MAX_SESSIONS` (`200` default) with LRU eviction and `20` messages per session.
+- **Cold-start handling (`frontend/`):** On initial load, the UI displays **"Waking up the server…"** instead of an offline error while `GET /health` waits up to `75s` (Axios `/ask` timeout is `90s`).
+- **Demo notice:** The input bar footer states: *"Demo uses fictional data only — do not enter personal information."*
+- **Strict CORS:** `ALLOWED_ORIGINS` strips whitespace/trailing slashes, refuses wildcard `*`, uses explicit methods (`GET`, `POST`, `DELETE`, `OPTIONS`) and header (`Content-Type`), and sets `allow_credentials=False`. Includes `http://localhost:4173` in local defaults.
+
+---
+
+## 4. Honest Limitations on Free Hosting
+
+- **Cold starts:** Render's free tier spins down after inactivity and takes ~50–60s to wake up on the first request.
+- **Ephemeral state:** Both session memory (`memory.py`) and rate-limit counters (`rate_limit.py`) live in process memory — they reset on every restart, redeploy, or cold start.
+- **No login / auth:** Anyone with the public URL can call the API up to the configured rate limits.
+- **Mock data only:** All employees, tickets, reports, and policies are fictional (**Cedarline Systems**, `@example.com`).
+- **Single worker:** Keep a single Uvicorn worker while memory and rate limits are in-process; move both to Redis or PostgreSQL before scaling horizontally.
+
+---
+
+## 5. Post-Deploy Verification Checklist
+
+1. `GET https://<service>.onrender.com/health` returns `200` with `{"status": "ok", ...}`.
+2. Vercel site loads with green dot + model name in the sidebar footer (amber **"Waking up the server…"** while cold-starting).
+3. Send a test chat message and verify **Actions Taken** renders cleanly.
+4. Send 6 quick `POST /ask` requests from the same client and confirm the 6th returns `429` with `Retry-After`.
+5. Confirm requests from an unlisted origin do not receive an `Access-Control-Allow-Origin` header.
